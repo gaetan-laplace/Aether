@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether — Multi-IA Orchestrator (MVP)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg2: #0b1220;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-h: #818cf8;
+      --success: #22c55e;
+      --warning: #eab308;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+
+    [x-cloak] { display: none !important; }
+
+    .sidebar {
+      width: 240px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 12px;
+      flex-shrink: 0;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px 24px;
+      font-weight: 700;
+      font-size: 1.25rem;
+    }
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.925rem;
+      font-weight: 500;
+      transition: all .15s;
+      margin-bottom: 2px;
+      user-select: none;
+    }
+    .nav-item:hover { background: var(--card); color: var(--text); }
+    .nav-item.active {
+      background: rgba(99,102,241,.15);
+      color: var(--primary-h);
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      margin-right: 6px;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .topbar {
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      background: rgba(15,23,42,.85);
+    }
+    .badge {
+      font-size: .7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(99,102,241,.2);
+      color: var(--primary-h);
+      font-weight: 500;
+    }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px;
+    }
+
+    .quota-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .quota-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      transition: all .15s;
+    }
+    .quota-card:hover { background: var(--card-hover); }
+    .quota-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .quota-name { font-weight: 600; }
+    .status {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .status.green { background: var(--success); }
+    .status.yellow { background: var(--warning); }
+    .status.red { background: var(--danger); }
+
+    .bar-bg {
+      height: 6px;
+      background: #334155;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width .4s;
+    }
+    .bar-fill.green { background: var(--success); }
+    .bar-fill.yellow { background: var(--warning); }
+    .bar-fill.red { background: var(--danger); }
+
+    .meta {
+      font-size: .8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .quota-edit {
+      width: 52px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      text-align: center;
+      font-size: .8rem;
+      padding: 2px 4px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    .panel-title {
+      font-size: .8rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: .9rem;
+      border: none;
+      cursor: pointer;
+      transition: all .15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-h); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--card-hover); }
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .btn-ghost:hover { color: var(--text); }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .context-layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 24px;
+    }
+    .field {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: .925rem;
+      resize: vertical;
+    }
+    .field:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .memory-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      position: sticky;
+      top: 0;
+    }
+    .timeline-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .85rem;
+    }
+    .timeline-item:last-child { border-bottom: none; }
+    .timeline-date {
+      color: var(--muted);
+      font-size: .75rem;
+      margin-bottom: 2px;
+    }
+
+    .handoff-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .handoff-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.25);
+    }
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .ai-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0 24px;
+    }
+    .ai-opt {
+      background: var(--bg2);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .15s;
+      user-select: none;
+    }
+    .ai-opt:hover { border-color: #64748b; }
+    .ai-opt.selected {
+      border-color: var(--primary);
+      background: rgba(99,102,241,.12);
+    }
+    .ai-opt .name {
+      font-weight: 600;
+      font-size: .9rem;
+      margin-bottom: 4px;
+    }
+    .ai-opt .q {
+      font-size: .75rem;
+      color: var(--muted);
+    }
+
+    .handoff-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.3);
+      font-size: .9rem;
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all .25s;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1100px) {
+      .quota-grid { grid-template-columns: repeat(2, 1fr); }
+      .context-layout { grid-template-columns: 1fr; }
+      .ai-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body x-data="aetherApp" x-cloak>
+
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <span>Aether</span>
+    </div>
+
+    <nav>
+      <div class="nav-item" :class="{ 'active': view === 'dashboard' }" @click="view = 'dashboard'">
+        <span>▦</span> Dashboard
+      </div>
+      <div class="nav-item" :class="{ 'active': view === 'context' }" @click="view = 'context'">
+        <span>☰</span> Contexte projet
+      </div>
+      <div class="nav-item" :class="{ 'active': view === 'handoff' }" @click="view = 'handoff'">
+        <span>⇄</span> Handoff & Switch
+      </div>
+      <div class="nav-item" :class="{ 'active': view === 'history' }" @click="view = 'history'">
+        <span>◷</span> Historique
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="dot"></span> Local · Alpine.js MVP
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-weight:600;" x-text="project.name"></span>
+        <span class="badge">MVP</span>
+      </div>
+      <div style="color:var(--muted);font-size:.85rem;" x-text="'Dernière sauvegarde : ' + lastSaved"></div>
+    </header>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div x-show="view === 'dashboard'">
+        <h2 style="margin-bottom:20px;font-size:1.35rem;">Dashboard</h2>
+
+        <div class="quota-grid">
+          <template x-for="q in quotas" :key="q.id">
+            <div class="quota-card">
+              <div class="quota-header">
+                <span class="quota-name" x-text="q.name"></span>
+                <span class="status" :class="q.percent > 50 ? 'green' : (q.percent > 20 ? 'yellow' : 'red')"></span>
+              </div>
+              <div class="bar-bg">
+                <div class="bar-fill"
+                     :class="q.percent > 50 ? 'green' : (q.percent > 20 ? 'yellow' : 'red')"
+                     :style="'width: ' + q.percent + '%'"></div>
+              </div>
+              <div class="meta">
+                <span>
+                  <input class="quota-edit" type="number" min="0" max="100"
+                         x-model.number="q.percent" @change="save()">
+                  % restant
+                </span>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Contexte actif</div>
+          <p style="line-height:1.55;color:#e2e8f0;" x-text="project.brief"></p>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" @click="view = 'handoff'">Générer Handoff</button>
+          <button class="btn btn-secondary" @click="view = 'handoff'">Switch AI</button>
+          <button class="btn btn-ghost" @click="save(); showToast('État sauvegardé')">Sauvegarder</button>
+        </div>
+      </div>
+
+      <!-- CONTEXT -->
+      <div x-show="view === 'context'">
+        <h2 style="margin-bottom:20px;font-size:1.35rem;">Contexte projet — Source of Truth</h2>
+
+        <div class="context-layout">
+          <div>
+            <div class="panel">
+              <div class="panel-title">Brief</div>
+              <textarea class="field" rows="3" x-model="project.brief" @change="save()"></textarea>
+            </div>
+            <div class="panel">
+              <div class="panel-title">Decision Log</div>
+              <textarea class="field" rows="5" x-model="project.decisions" @change="save()"></textarea>
+            </div>
+            <div class="panel">
+              <div class="panel-title">Current State</div>
+              <textarea class="field" rows="4" x-model="project.currentState" @change="save()"></textarea>
+            </div>
+            <div class="panel">
+              <div class="panel-title">Open Questions</div>
+              <textarea class="field" rows="3" x-model="project.openQuestions" @change="save()"></textarea>
+            </div>
+          </div>
+
+          <div class="memory-card">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:.9rem;">
+              <span class="dot"></span>
+              <strong>Local Storage</strong>
+            </div>
+            <div class="panel-title">Derniers handoffs</div>
+
+            <template x-if="history.length === 0">
+              <p style="color:var(--muted);font-size:.85rem;">Aucun handoff pour le moment.</p>
+            </template>
+
+            <template x-for="h in history.slice().reverse().slice(0, 5)" :key="h.id">
+              <div class="timeline-item">
+                <div class="timeline-date" x-text="h.date"></div>
+                <span x-text="h.from + ' → ' + h.to"></span>
+              </div>
+            </template>
+
+            <button class="btn btn-primary" style="width:100%;margin-top:16px;" @click="view = 'handoff'">
+              Nouveau Handoff
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HANDOFF -->
+      <div x-show="view === 'handoff'">
+        <div class="handoff-wrap">
+          <h2 style="margin-bottom:20px;font-size:1.35rem;text-align:center;">Handoff & Switch AI</h2>
+
+          <div class="handoff-card">
+            <div class="form-group">
+              <label>Objectif courant</label>
+              <textarea class="field" x-model="handoff.objective"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Décisions prises</label>
+              <textarea class="field" x-model="handoff.decisions"></textarea>
+            </div>
+            <div class="form-group">
+              <label>État actuel</label>
+              <textarea class="field" x-model="handoff.currentState"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Questions ouvertes</label>
+              <textarea class="field" x-model="handoff.openQuestions"></textarea>
+            </div>
+
+            <div class="panel-title" style="margin-top:4px;">Choisir la prochaine IA</div>
+            <div class="ai-grid">
+              <template x-for="q in quotas" :key="q.id">
+                <div class="ai-opt"
+                     :class="{ 'selected': handoff.target === q.name }"
+                     @click="handoff.target = q.name">
+                  <div class="name" x-text="q.name"></div>
+                  <div class="q" x-text="q.percent + '% restant'"></div>
+                </div>
+              </template>
+            </div>
+
+            <div class="handoff-actions">
+              <button class="btn btn-secondary" @click="copySummary()">Copier le résumé</button>
+              <button class="btn btn-primary" @click="performHandoff()">Générer & Switch</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div x-show="view === 'history'">
+        <h2 style="margin-bottom:20px;font-size:1.35rem;">Historique des handoffs</h2>
+
+        <template x-if="history.length === 0">
+          <div class="panel">
+            <p style="color:var(--muted);">Aucun handoff enregistré pour le moment.</p>
+          </div>
+        </template>
+
+        <template x-for="h in history.slice().reverse()" :key="h.id">
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+              <strong x-text="h.from + ' → ' + h.to"></strong>
+              <span style="color:var(--muted);font-size:.85rem;" x-text="h.date"></span>
+            </div>
+            <p style="color:var(--muted);font-size:.9rem;white-space:pre-wrap;" x-text="h.summary"></p>
+          </div>
+        </template>
+
+        <button class="btn btn-ghost" style="margin-top:8px;"
+                x-show="history.length > 0"
+                @click="clearHistory()">
+          Effacer l'historique
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" :class="{ 'show': toastVisible }" x-text="toastMessage"></div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('aetherApp', () => ({
+        view: 'dashboard',
+        lastSaved: 'jamais',
+        toastVisible: false,
+        toastMessage: '',
+
+        project: {
+          name: 'Orchestrateur Multi-IA',
+          brief: 'Maximiser les quotas gratuits quotidiens de plusieurs IA (Claude, ChatGPT, Gemini, Grok, Perplexity, Mistral) via une mémoire externe partagée et des handoffs structurés.',
+          decisions: '04/12 — Approche mémoire externe partagée validée\n04/12 — Stack MVP : HTML + Alpine.js + LocalStorage\n04/12 — Basic Memory retenu comme serveur MCP',
+          currentState: 'Prototype Alpine.js en cours de test. Maquettes validées. Prochaine étape : brancher Basic Memory.',
+          openQuestions: 'Quelle extension navigateur pour faciliter les handoffs web ?\nFaut-il un mode API light de secours dès le MVP ?'
+        },
+
+        quotas: [
+          { id: 1, name: 'Claude', percent: 72 },
+          { id: 2, name: 'ChatGPT', percent: 38 },
+          { id: 3, name: 'Gemini', percent: 85 },
+          { id: 4, name: 'Grok', percent: 64 },
+          { id: 5, name: 'Perplexity', percent: 25 },
+          { id: 6, name: 'Mistral', percent: 91 }
+        ],
+
+        handoff: {
+          objective: '',
+          decisions: '',
+          currentState: '',
+          openQuestions: '',
+          target: 'Claude',
+          from: 'Claude'
+        },
+
+        history: [],
+
+        init() {
+          this.load();
+          this.handoff.objective = this.project.brief;
+          this.handoff.decisions = this.project.decisions;
+          this.handoff.currentState = this.project.currentState;
+          this.handoff.openQuestions = this.project.openQuestions;
+        },
+
+        save() {
+          try {
+            const data = {
+              project: this.project,
+              quotas: this.quotas,
+              history: this.history
+            };
+            localStorage.setItem('aether-mvp', JSON.stringify(data));
+            const now = new Date();
+            this.lastSaved = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+          } catch (e) {
+            console.error('Save error', e);
+          }
+        },
+
+        load() {
+          try {
+            const raw = localStorage.getItem('aether-mvp');
+            if (!raw) return;
+            const data = JSON.parse(raw);
+            if (data.project) this.project = data.project;
+            if (data.quotas) this.quotas = data.quotas;
+            if (data.history) this.history = data.history;
+            this.lastSaved = 'chargé depuis LocalStorage';
+          } catch (e) {
+            console.error('Load error', e);
+          }
+        },
+
+        showToast(msg) {
+          this.toastMessage = msg;
+          this.toastVisible = true;
+          setTimeout(() => { this.toastVisible = false; }, 2800);
+        },
+
+        buildSummary() {
+          return '## Handoff Summary\n**Projet :** ' + this.project.name + '\n\n**Objectif courant :**\n' + this.handoff.objective + '\n\n**Décisions prises :**\n' + this.handoff.decisions + '\n\n**État actuel :**\n' + this.handoff.currentState + '\n\n**Questions ouvertes :**\n' + this.handoff.openQuestions + '\n\n**Prochaine IA recommandée :** ' + this.handoff.target + '\n';
+        },
+
+        copySummary() {
+          const text = this.buildSummary();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+              this.showToast('Résumé copié dans le presse-papiers');
+            }).catch(() => {
+              this.showToast('Impossible de copier (permissions navigateur)');
+            });
+          } else {
+            this.showToast('Clipboard non supporté dans ce contexte');
+          }
+        },
+
+        performHandoff() {
+          const summary = this.buildSummary();
+          const entry = {
+            id: Date.now(),
+            date: new Date().toLocaleString('fr-FR'),
+            from: this.handoff.from || '—',
+            to: this.handoff.target,
+            summary: summary
+          };
+
+          this.history.push(entry);
+          this.handoff.from = this.handoff.target;
+          this.project.currentState = 'Dernier handoff : vers ' + this.handoff.target + ' (' + entry.date + ')\n\n' + this.project.currentState;
+
+          this.save();
+          this.showToast('Handoff généré → ' + this.handoff.target);
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(summary).catch(function(){});
+          }
+
+          setTimeout(() => { this.view = 'dashboard'; }, 1100);
+        },
+
+        clearHistory() {
+          if (confirm('Effacer tout l\'historique des handoffs ?')) {
+            this.history = [];
+            this.save();
+            this.showToast('Historique effacé');
+          }
+        }
+      }));
+    });
+  </script>
+</body>
+</html>
